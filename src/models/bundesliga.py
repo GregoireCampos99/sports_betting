@@ -36,7 +36,7 @@ def update_elo(ratings, home, away, result):
     ratings[away] -= delta
 
 
-def fit_rates(history, teams, half_life=None):
+def fit_rates(history, teams, half_life=None, *, prior_strength=(1., 1.), goal_scale=(1., 1.)):
     """Adapt the World Cup iterative opponent adjustment to domestic home/away rates."""
     h, a, x, y, age = history
     w = np.ones(len(h)) if half_life is None else np.exp2(-age / half_life)
@@ -47,8 +47,8 @@ def fit_rates(history, teams, half_life=None):
     exposure = np.r_[w * base_h, w * base_a]
     goals = np.r_[w * x, w * y]
     prior = 8 * (base_h + base_a) / 2
-    scored = np.bincount(team, goals, teams) + prior
-    conceded = np.bincount(opponent, goals, teams) + prior
+    scored = np.bincount(team, goals, teams) + prior * prior_strength[0]
+    conceded = np.bincount(opponent, goals, teams) + prior * prior_strength[1]
     attack = vulnerability = np.ones(teams)
     for _ in range(30):
         att = scored / (prior + np.bincount(team, exposure * vulnerability[opponent], teams))
@@ -75,9 +75,11 @@ def fit_rates(history, teams, half_life=None):
 
         rho = minimize_scalar(loss, bounds=(-.2, .2), method="bounded").x
 
-    def predict(i, j):
+    def predict(i, j, *, grid=False):
         m, n = rates(i, j)
+        m, n = m * goal_scale[0], n * goal_scale[1]
         safe = np.clip(rho, -.999 / max(m, n), .999 / max(1., m * n))
-        return outcomes(score_matrix(m, n, safe))
+        scores = score_matrix(m, n, safe)
+        return scores if grid else outcomes(scores)
 
     return predict

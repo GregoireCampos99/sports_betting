@@ -29,8 +29,9 @@ def load(folder):
     return pd.concat(seasons).sort_values("date", kind="stable").reset_index(drop=True)
 
 
-def walk_forward(df, start, stop, half_lives):
+def daily_fits(df, start, stop, half_lives, *, include_m2=True):
     """Use only scores dated at least two calendar days before each match."""
+    df = df.reset_index(drop=True)
     dates = df.date.to_numpy(dtype="datetime64[D]").astype(int)
     if (np.diff(dates) < 0).any():
         raise ValueError("Sort fixtures chronologically")
@@ -40,7 +41,6 @@ def walk_forward(df, start, stop, half_lives):
     result = 1 - np.sign(x - y).astype(int)
     ratings = np.zeros(len(names))
     cursor = 0
-    rows = []
     for _, day in df[df.season.between(start, stop)].groupby("date"):
         i = day.index[0]
         end = dates.searchsorted(dates[i] - 1)
@@ -51,18 +51,24 @@ def walk_forward(df, start, stop, half_lives):
         cursor = end
         counts = np.bincount(result[:end], minlength=3) + 1
         history = h[:end], a[:end], x[:end], y[:end], dates[i] - dates[:end]
-        fits = {"M2": fit_rates(history, len(names))}
+        fits = {"M2": fit_rates(history, len(names))} if include_m2 else {}
         for days in half_lives:
             fits[f"M3_{days}"] = fit_rates(history, len(names), days)
+        yield day, fits, h, a, df.date.iloc[end-1], counts / counts.sum(), ratings.copy()
+
+
+def walk_forward(df, start, stop, half_lives):
+    rows = []
+    for day, fits, h, a, cutoff, baseline, ratings in daily_fits(df, start, stop, half_lives):
         for j, match in day.iterrows():
             odds = match[ODDS].to_numpy(dtype=float)
-            predictions = {"M0": counts / counts.sum(), "M1": elo(ratings, h[j], a[j]),
+            predictions = {"M0": baseline, "M1": elo(ratings, h[j], a[j]),
                            "Bet365": (1 / odds) / (1 / odds).sum()}
             for name, predict in fits.items():
                 predictions[name] = predict(h[j], a[j])
             for name, p in predictions.items():
                 rows.append((match.date, match.season, match.HomeTeam, match.AwayTeam,
-                             df.date.iloc[end-1], name, result[j], *p))
+                             cutoff, name, 1 - int(np.sign(match.FTHG - match.FTAG)), *p))
     return pd.DataFrame(rows, columns=["date", "season", "HomeTeam", "AwayTeam",
                                       "last_train_date", "model", "result", *PROBS])
 
