@@ -42,3 +42,8 @@ You will need an API key for:
 
 # To do 
 - betting engine
+## Bundesliga results-only benchmark
+
+See [the reproducible walk-forward comparison](docs/bundesliga.md) for the four
+models, data checks, and held-out results. The benchmark runs independently of
+API ingestion and DuckDB.

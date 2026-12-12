@@ -35,7 +35,7 @@ def _coerce_odds_dtypes(df: pd.DataFrame) -> pd.DataFrame:
 
 def ingest_odds_snapshot(sport_key) -> dict:
     payload = fetch_h2h(sport_key=sport_key)
-    odds = build_odds_df_from_theoddsapi(payload, league_key="soccer_germany_bundesliga")
+    odds = build_odds_df_from_theoddsapi(payload, league_key=sport_key)
     odds = _coerce_odds_dtypes(odds)
     # sanity
     required = {"event_id", "market", "bookmaker", "commence_time", "home_team", "away_team"}
