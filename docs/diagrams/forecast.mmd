@@ -1,0 +1,11 @@
+flowchart TD
+    A[Historical match results] --> B[Apply pre-match cutoff]
+    B --> C[M3 baseline]
+    B --> D[M5 with promoted-team priors]
+    E[Recorded Bet365 prices] --> F[Compare selections at identical prices]
+    C --> F
+    D --> F
+    F --> G[Historical backtest]
+    F --> H[Prospective paper ledger]
+    H --> I[Weekly email and chat report]
+    G --> J[Calibration and profitability diagnostics]

@@ -19,26 +19,9 @@ needs verification.
 
 ## Reporting flow
 
-```mermaid
-sequenceDiagram
-    participant T as Scheduled task
-    participant P as Python runner
-    participant L as SQLite ledger
-    participant G as Gmail
-    T->>P: Refresh fixtures, prices and results
-    P->>L: Store forecasts and settle completed matches
-    L-->>P: Settlements and open positions
-    P-->>T: Generate P&L and indicators
-    opt Monday report
-        T->>G: Check Sent for the reporting period
-        alt No matching email
-            T->>G: Send report once
-            G-->>T: Confirm submission or report failure
-        else Already sent
-            T->>T: Skip duplicate
-        end
-    end
-```
+![The scheduled task refreshes the ledger and checks Gmail for duplicates before sending the weekly report.](diagrams/weekly-report.png)
+
+[Mermaid source](diagrams/weekly-report.mmd)
 
 ## Selection indicators
 

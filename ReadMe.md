@@ -39,19 +39,9 @@ Use fresh output paths for each run.
 
 ## From observations to forecasts
 
-```mermaid
-flowchart TD
-    A[Historical match results] --> B[Apply pre-match cutoff]
-    B --> C[M3 baseline]
-    B --> D[M5 with promoted-team priors]
-    E[Recorded Bet365 prices] --> F[Compare selections at identical prices]
-    C --> F
-    D --> F
-    F --> G[Historical backtest]
-    F --> H[Prospective paper ledger]
-    H --> I[Weekly email and chat report]
-    G --> J[Calibration and profitability diagnostics]
-```
+![Historical results and prices feed the M3 and M5 comparison, backtests and weekly paper reports.](docs/diagrams/forecast.png)
+
+[Mermaid source](docs/diagrams/forecast.mmd)
 
 Historical simulations and prospective paper positions have separate records.
 The weekly report uses M3 for P&L and M5 for agreement.
