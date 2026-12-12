@@ -37,6 +37,25 @@ Use fresh output paths for each run.
 | Does discounting older seasons or adjusting promoted clubs help? | `python -m src.seasonality "$data" "$data/seasons"` | [Validation and historical comparisons](docs/seasonality.md) |
 | Do player ratings and absences improve forecasts? | [Run with a warehouse and team mapping](docs/bundesliga.md#optional-squad-experiment) | Compare Squad and MatchedM3 on identical fixtures |
 
+## From observations to forecasts
+
+```mermaid
+flowchart TD
+    A[Historical match results] --> B[Apply pre-match cutoff]
+    B --> C[M3 baseline]
+    B --> D[M5 with promoted-team priors]
+    E[Recorded Bet365 prices] --> F[Compare selections at identical prices]
+    C --> F
+    D --> F
+    F --> G[Historical backtest]
+    F --> H[Prospective paper ledger]
+    H --> I[Weekly email and chat report]
+    G --> J[Calibration and profitability diagnostics]
+```
+
+Historical simulations and prospective paper positions have separate records.
+The weekly report uses M3 for P&L and M5 for agreement.
+
 ## How to interpret the results
 
 M0 predicts league frequencies. M1 uses Elo. M2 models goals with independent
@@ -65,3 +84,10 @@ when comparing new models.
 Keep credentials, downloaded CSVs, database files and generated reports outside
 version control. The historical prices lack verified capture times, so these
 experiments cannot establish returns available exactly 24 hours before kickoff.
+
+## Live paper trading and weekly email
+
+[How the Monday P&L report works](docs/email.md) covers the two ChatGPT
+tasks, the reporting cutoff, Gmail delivery, duplicate checks and recovery.
+[Paper ledger setup](docs/paper.md) covers the 2026/27 simulation and the
+optional SMTP transport. A checkout alone does not schedule runs or send mail.
