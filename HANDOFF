@@ -1,0 +1,53 @@
+# Handoff
+
+2026-12-12 13:59 UTC · GregoireCampos99/sports_betting · master · 15c9ad2
+
+Objective — test whether promoted-team priors improve Bundesliga probabilities
+on unseen fixtures. Keep M3 as the default and avoid tuning on reviewed games.
+
+## Completed
+
+- Pushed 7dd3a30 and 15c9ad2 to master and verified the GitHub revision.
+  The checkout was clean before this first local HANDOFF. No staged changes.
+- Adapted the World Cup model in src/models/bundesliga.py. M3 uses opponent-
+  adjusted attack and defense, 365-day decay and Dixon-Coles correction.
+  src/benchmark.py excludes results from the forecast day and preceding day.
+  Fixed hardcoded league labeling for new odds imports and added captured_at.
+- src/markets.py evaluates calibration, market blends, returns and drawdowns.
+  Across 918 games in 2023/24–2025/26, M3 log loss was 0.99238 versus 0.96200
+  for normalized Bet365 odds. Simulated positive-EV selections returned
+  -29.49% on match results and -11.24% on totals. BTTS prices were unavailable.
+- src/seasonality.py compares M3–M7. Validation on 2020/21–2022/23 selected
+  M5 (promotion priors). On the previously reviewed 918 games, M5 reduced
+  promoted-team predicted wins from 27.9% to 23.6% against 21.1% observed.
+  Its overall log loss improved to 0.98944. M7 led retrospectively but was
+  not selected. Keep that distinction to avoid overfitting.
+- On 108 separate 2026/27 games through December 6, M5 log loss was 0.98457
+  versus 0.98337 for M3. The paired 95% interval for M5 minus M3 spanned
+  zero in both evaluation periods. Neither model has demonstrated profitability.
+- Reran `PYTHONPATH=/tmp/bllibs python -B -m pytest -q -p no:cacheprovider`.
+  All 13 tests passed, with one pandas deprecation warning in
+  tests/test_coerce_odds_dtypes.py. The temporary dependencies may disappear.
+  Use pyproject.toml to provision a fresh environment.
+
+## Potential issues
+
+- All results through December 6 have been inspected. The 2026/27 sample
+  covers only 12 rounds. Historical Bet365 timestamps do not establish
+  24-hour availability. Check older warehouse league_key values against sport_key.
+- The DuckDB player warehouse was unavailable. src/squads.py has synthetic
+  tests only. Staff changes and squad continuity remain untested.
+- Raw CSVs and generated reports are outside Git. See docs/bundesliga.md,
+  docs/bundesliga.sha256 and docs/seasonality.md for downloads and reproduction.
+  The --fresh option deliberately truncates to December 6 and expects 108 games.
+
+## Next steps
+
+1. Preserve the original evaluation. Add a separate prospective window for
+   games after 2026-12-06. Freeze M3 and M5 settings, log forecasts before
+   kickoff and compare paired weekly log loss and calibration. Check that
+   rerunning the original window reproduces its scores before extending it.
+2. Verify capture times, team IDs and injury coverage in an authorized warehouse
+   before comparing Squad with MatchedM3 on identical fixtures. Exclude late
+   updates and report coverage. Do not infer a missing report means a fit squad.
+3. Run the full tests and document new results separately from exploratory work.

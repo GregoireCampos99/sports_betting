@@ -1,49 +1,67 @@
-# Goal: 
-I want to create a soccer-betting process. the idea is to build a robust pipeline of both soccer-related and quotes-related data. I decided to start with the bundesliga to leverage OpenLigaDB for a first approach (free DB). Also, it is less crowded than EPL, which might mean more upside potential. 
-Thus:
-- football-related data (results, standings, lineup...): OpenLigaDB
-- quotes: The Odds API (first approach: we want to keep it free. we will only grab quotes 24h before kick off. ~306 games per season, The Odds limit is 500 requests / month)
-    can also use Sportsbook API (50/day), OddsAPI.io (500/month) or API-Football (100/day)
+# Bundesliga forecasting and market research
 
-We need to get injured players, player stats, team stats (can be inferred from player stats if no transfer during the season). After looking around, I decided to go with the $19 monthly subscription with api-football, to get good data coverage - the end goal being to train a model, I need a solid dataset.
-In order to get more familiar with the datastructure, I built a script explore_data_pipeline.py, that realizes calls to build in-house SQL-like datasets.
+This Python project tests whether football results can predict future matches
+more accurately than bookmaker probabilities. It also collects fixtures,
+player statistics, injuries and odds for research across five European leagues.
 
-# set up the environment:
+**Start with the offline benchmark.** The Bundesliga experiments use public
+CSV files. Once downloaded, they require no API keys or local database.
+The reporting commands simulate historical outcomes and place no orders.
 
-in powershell (dl python 3.11.9 if needed):
-    py -3.11 -m venv .venv
+## Setup
 
-then:
-    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-    .\.venv\Scripts\Activate.ps1
+From the repository root, use Python 3.12 in a virtual environment. The
+following commands work in Bash. On Windows PowerShell, activate with
+`.venv\Scripts\Activate.ps1` instead of the second command.
 
-then check:
-    python -c "import ssl; print(ssl.OPENSSL_VERSION)"
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install pandas numpy scipy httpx duckdb requests python-dotenv pytest
+python -m pytest -q
+```
 
-it should return something like: "OpenSSL 3.0.13 30 Jan 2024"
+The test suite uses synthetic inputs for player coverage and time cutoffs.
+Run the benchmark separately to check real historical results.
 
+## Choose an experiment
 
-you might need to install the dependencies
-    pip install httpx pandas duckdb python-dotenv pyarrow
+Follow the [data download and checksum instructions](docs/bundesliga.md)
+first. Keep the same shell open so `$data` points to the eight season files.
+Use fresh output paths for each run.
 
-finally run 
-    python run_ingest.py
+| Question | Command | Where to look |
+| --- | --- | --- |
+| Which model forecasts match results best? | `python -m src.benchmark "$data"` | Validation, test and season scores in the terminal |
+| How do the probabilities compare with historical prices? | `python -m src.markets "$data" "$data/markets"` | [Calibration, returns and selection ledger](docs/bundesliga.md#market-research) |
+| Does discounting older seasons or adjusting promoted clubs help? | `python -m src.seasonality "$data" "$data/seasons"` | [Validation and historical comparisons](docs/seasonality.md) |
+| Do player ratings and absences improve forecasts? | [Run with a warehouse and team mapping](docs/bundesliga.md#optional-squad-experiment) | Compare Squad and MatchedM3 on identical fixtures |
 
-# Data
-I use duckdb. I can't export it in here - not sure why, still investigating. run_ingest.py does create the database.
-You will need an API key for: 
-- TheOdds (free, limited feed)
+## How to interpret the results
 
+M0 predicts league frequencies. M1 uses Elo. M2 models goals with independent
+Poisson distributions. M3 adds recency weighting and a Dixon-Coles adjustment
+for low scores. M4 through M7 explore season boundaries and promoted teams.
 
-# Done
+For each forecast, only results dated at least two calendar days earlier enter
+the fitted model. Odds supply the market benchmark and blend. Lower log loss
+and Brier score indicate better probabilities. Accuracy counts only the most
+likely result and can improve even when the probability estimates get worse.
 
-# In Progress: gathering and processing data: 
-- improve coverage for odds: the odds only offers current season odds (historical odds: need to pay $30)
+Across 918 games from 2023/24 through 2025/26, M3 recorded 0.9924 log loss
+against 0.9620 for normalized Bet365 prices. M3 remains the default. The
+promotion adjustment has yet to show a consistent improvement. The original
+test period has now informed further research. Keep later fixtures separate
+when comparing new models.
 
-# To do 
-- betting engine
-## Bundesliga results-only benchmark
+## Data and maintenance
 
-See [the reproducible walk-forward comparison](docs/bundesliga.md) for the four
-models, data checks, and held-out results. The benchmark runs independently of
-API ingestion and DuckDB.
+- [Warehouse guide](docs/warehouse.md) covers optional live ingestion, required
+  credentials, quota use and data-quality checks.
+- [Table reference](docs/schema.md) describes the intended warehouse schema.
+- [Experiment handoff](HANDOFF) records decisions, limitations and next steps.
+- [Source checksums](docs/bundesliga.sha256) identify the original data snapshot.
+
+Keep credentials, downloaded CSVs, database files and generated reports outside
+version control. The historical prices lack verified capture times, so these
+experiments cannot establish returns available exactly 24 hours before kickoff.
